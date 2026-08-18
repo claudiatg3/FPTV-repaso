@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz: Estructura Básica Web</title>
+    <style>
+        /* Variables y Reset */
+        :root {
+            --primary: #4F46E5;
+            --primary-hover: #4338CA;
+            --success: #10B981;
+            --error: #EF4444;
+            --background: #F3F4F6;
+            --card-bg: #FFFFFF;
+            --text-main: #1F2937;
+            --text-muted: #6B7280;
+        }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+        body {
+            background-color: var(--background);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 1rem;
+        }
+        
+        /* Contenedor Principal */
+        .quiz-container {
+            background-color: var(--card-bg);
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            width: 100%;
+            max-width: 600px;
+            padding: 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Barra de Progreso */
+        .progress-container {
+            width: 100%;
+            height: 8px;
+            background-color: #E5E7EB;
+            border-radius: 4px;
+            margin-bottom: 1.5rem;
+            overflow: hidden;
+        }
+        .progress-bar {
+            height: 100%;
+            background-color: var(--primary);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        
+        /* Cabecera del Quiz */
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+        .difficulty-badge {
+            background-color: #DBEAFE;
+            color: #1E40AF;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        /* Preguntas y Opciones */
+        .question-text {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            line-height: 1.4;
+        }
+        .options-grid {
+            display: grid;
+            gap: 0.75rem;
+        }
+        .option-btn {
+            background-color: #F9FAFB;
+            border: 2px solid #E5E7EB;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            text-align: left;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+        }
+        .option-btn:hover:not(:disabled) {
+            border-color: var(--primary);
+            background-color: #EEF2FF;
+        }
+        .option-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+        
+        /* Estados de respuesta */
+        .option-btn.correct {
+            border-color: var(--success);
+            background-color: #D1FAE5;
+            color: #065F46;
+        }
+        .option-btn.incorrect {
+            border-color: var(--error);
+            background-color: #FEE2E2;
+            color: #991B1B;
+        }
+
+        /* Retroalimentación */
+        .feedback-box {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+        .feedback-box.show {
+            display: block;
+        }
+        .feedback-title {
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .feedback-text {
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+        .feedback-correct { background-color: #D1FAE5; color: #065F46; }
+        .feedback-incorrect { background-color: #FEE2E2; color: #991B1B; }
+
+        /* Botón Siguiente */
+        .next-btn {
+            margin-top: 1.5rem;
+            width: 100%;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.875rem;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+            display: none;
+        }
+        .next-btn:hover { background-color: var(--primary-hover); }
+        .next-btn.show { display: block; }
+
+        /* Pantalla de Resultados */
+        .results-screen {
+            text-align: center;
+            display: none;
+        }
+        .results-screen.show { display: block; }
+        .score-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background-color: #EEF2FF;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin: 0 auto 1.5rem;
+            border: 8px solid var(--primary);
+        }
+        .result-level {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+            color: var(--primary);
+        }
+        .result-message {
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+            line-height: 1.6;
+        }
+        
+        /* Pantalla de Inicio y Classroom */
+        #start-screen {
+            text-align: center;
+        }
+        .input-group {
+            margin-bottom: 1.5rem;
+            text-align: left;
+        }
+        .input-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 0.875rem;
+            border: 2px solid #E5E7EB;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+        .input-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        .classroom-box {
+            background-color: #F8FAFC;
+            border: 2px dashed #CBD5E1;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1.5rem;
+            text-align: left;
+        }
+        .classroom-box textarea {
+            width: 100%;
+            background: transparent;
+            border: none;
+            resize: none;
+            font-family: monospace;
+            color: var(--text-main);
+            font-size: 0.9rem;
+            height: 50px;
+            font-weight: bold;
+        }
+        .classroom-box textarea:focus { outline: none; }
+        .copy-btn {
+            background-color: #10B981;
+            color: white;
+            border: none;
+            padding: 0.875rem 1rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-weight: 600;
+            width: 100%;
+            margin-bottom: 1.5rem;
+            font-size: 1rem;
+            transition: background-color 0.2s;
+        }
+        .copy-btn:hover { background-color: #059669; }
+        
+        /* Utilidades */
+        .hidden { display: none !important; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Estilos de código en texto */
+        code {
+            background-color: rgba(0,0,0,0.05);
+            padding: 0.2rem 0.4rem;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.9em;
+            color: #D946EF;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="quiz-container">
+        
+        <!-- Pantalla de Inicio -->
+        <div id="start-screen">
+            <h1 style="margin-bottom: 1rem; color: var(--primary);">Quiz de Estructura Web</h1>
+            <p style="color: var(--text-muted); margin-bottom: 2rem;">Ingresa tu nombre completo para comenzar. Al finalizar, generarás un reporte para pegar en Classroom.</p>
+            <div class="input-group">
+                <label for="student-name">Nombre completo del estudiante:</label>
+                <input type="text" id="student-name" placeholder="Ej. Juan Pérez López" required>
+            </div>
+            <button class="next-btn show" style="width: 100%;" onclick="startQuiz()">Comenzar Quiz</button>
+            <div id="name-error" style="color: var(--error); margin-top: 0.5rem; font-size: 0.875rem; display: none;">Debes ingresar tu nombre para continuar.</div>
+        </div>
+
+        <!-- Pantalla del Quiz -->
+        <div id="quiz-screen" class="hidden">
+            <div class="progress-container">
+                <div class="progress-bar" id="progress-bar"></div>
+            </div>
+            
+            <div class="quiz-header">
+                <span id="question-counter">Pregunta 1 de 10</span>
+                <span class="difficulty-badge" id="difficulty-badge">Básica</span>
+            </div>
+
+            <div class="question-text" id="question-text">
+                <!-- La pregunta se inyecta aquí -->
+            </div>
+
+            <div class="options-grid" id="options-container">
+                <!-- Las opciones se inyectan aquí -->
+            </div>
+
+            <div class="feedback-box" id="feedback-box">
+                <div class="feedback-title" id="feedback-title"></div>
+                <div class="feedback-text" id="feedback-text"></div>
+            </div>
+
+            <button class="next-btn" id="next-btn" onclick="nextQuestion()">Siguiente Pregunta</button>
+        </div>
+
+        <!-- Pantalla de Resultados -->
+        <div class="results-screen" id="results-screen">
+            <div class="score-circle" id="final-score">0/10</div>
+            <div class="result-level" id="result-level">Nivel</div>
+            <div class="result-message" id="result-message">Mensaje de retroalimentación general.</div>
+            
+            <div class="classroom-box">
+                <label style="display: block; margin-bottom: 0.5rem; font-size: 0.875rem; color: var(--text-muted);">Resultados del quiz (para Classroom):</label>
+                <textarea id="classroom-data" readonly></textarea>
+            </div>
+            <button class="copy-btn" id="copy-btn-el" onclick="copyForClassroom()">Copiar resultados para Classroom 📋</button>
+            
+            <button class="next-btn show" style="width: auto; padding: 1rem 2rem; margin: 0 auto; background-color: #E5E7EB; color: #374151;" onclick="restartQuiz()">Volver a intentar</button>
+        </div>
+
+    </div>
+
+    <script>
+        // Base de datos de preguntas
+        const quizData = [
+            // DIFICULTAD: BÁSICA (3 preguntas)
+            {
+                question: "¿Cuál es la etiqueta principal que envuelve todo el contenido VISIBLE de una página web?",
+                category: "Básica",
+                options: [
+                    { text: "<code>&lt;head&gt;</code>", correct: false, feedback: "Incorrecto. El &lt;head&gt; contiene metadatos y configuraciones invisibles (como el título o enlaces a CSS), no el contenido visible." },
+                    { text: "<code>&lt;body&gt;</code>", correct: true, feedback: "¡Correcto! Todo lo que el usuario ve en el navegador (textos, imágenes, enlaces) debe ir dentro de las etiquetas &lt;body&gt;." },
+                    { text: "<code>&lt;html&gt;</code>", correct: false, feedback: "Incorrecto. &lt;html&gt; es la etiqueta raíz que envuelve TODO el documento (tanto el head como el body)." },
+                    { text: "<code>&lt;main&gt;</code>", correct: false, feedback: "Incorrecto. Aunque &lt;main&gt; se usa para el contenido principal, este siempre debe ir dentro del &lt;body&gt;." }
+                ]
+            },
+            {
+                question: "¿Qué etiqueta se utiliza para definir el título de la página que aparece en la pestaña del navegador?",
+                category: "Básica",
+                options: [
+                    { text: "<code>&lt;header&gt;</code>", correct: false, feedback: "Incorrecto. &lt;header&gt; es para el encabezado visible de la página (donde suele ir el logo y el menú)." },
+                    { text: "<code>&lt;h1&gt;</code>", correct: false, feedback: "Incorrecto. &lt;h1&gt; es el título principal visible dentro del documento, no el de la pestaña del navegador." },
+                    { text: "<code>&lt;title&gt;</code>", correct: true, feedback: "¡Excelente! La etiqueta &lt;title&gt; va dentro del &lt;head&gt; y le dice al navegador qué nombre poner en la pestaña." },
+                    { text: "<code>&lt;meta&gt;</code>", correct: false, feedback: "Incorrecto. &lt;meta&gt; se usa para metadatos (como el autor o la codificación de caracteres), pero no define el título de la pestaña." }
+                ]
+            },
+            {
+                question: "Si queremos agregar un párrafo de texto normal en nuestra página, ¿qué etiqueta debemos usar?",
+                category: "Básica",
+                options: [
+                    { text: "<code>&lt;p&gt;</code>", correct: true, feedback: "¡Muy bien! La 'p' viene de 'paragraph' (párrafo en inglés) y es la etiqueta estándar para bloques de texto." },
+                    { text: "<code>&lt;text&gt;</code>", correct: false, feedback: "Incorrecto. La etiqueta &lt;text&gt; no es una etiqueta estándar de HTML para estructurar páginas web." },
+                    { text: "<code>&lt;br&gt;</code>", correct: false, feedback: "Incorrecto. &lt;br&gt; sirve para dar un salto de línea simple, no para agrupar semánticamente un párrafo completo." },
+                    { text: "<code>&lt;div&gt;</code>", correct: false, feedback: "Incorrecto. Aunque puedes poner texto en un &lt;div&gt;, semánticamente no es un párrafo. El &lt;div&gt; es un contenedor genérico." }
+                ]
+            },
+            
+            // DIFICULTAD: COMPRENSIÓN (4 preguntas)
+            {
+                question: "¿Por qué es fundamental incluir la declaración <code>&lt;!DOCTYPE html&gt;</code> al principio de nuestro archivo?",
+                category: "Comprensión",
+                options: [
+                    { text: "Aplica los estilos CSS básicos a la página.", correct: false, feedback: "Incorrecto. El DOCTYPE no tiene relación con el diseño o los estilos, de eso se encarga CSS." },
+                    { text: "Le indica al navegador qué versión de HTML estamos utilizando.", correct: true, feedback: "¡Correcto! Al usar &lt;!DOCTYPE html&gt;, el navegador sabe que debe procesar el documento bajo los estándares modernos de HTML5." },
+                    { text: "Conecta automáticamente el archivo con JavaScript.", correct: false, feedback: "Incorrecto. Para conectar JavaScript se utiliza la etiqueta &lt;script&gt;." },
+                    { text: "Cierra todas las etiquetas que hayamos olvidado cerrar.", correct: false, feedback: "Incorrecto. El HTML no corrige errores de cierre de etiquetas automáticamente de esa forma. El DOCTYPE solo define el estándar." }
+                ]
+            },
+            {
+                question: "Si necesitas crear un enlace (link) hacia otra página web, ¿qué estructura es la correcta?",
+                category: "Comprensión",
+                options: [
+                    { text: "<code>&lt;link src='pagina.html'&gt;Ir&lt;/link&gt;</code>", correct: false, feedback: "Incorrecto. La etiqueta &lt;link&gt; se usa normalmente en el &lt;head&gt; para enlazar CSS, no para hipervínculos clickeables." },
+                    { text: "<code>&lt;a href='pagina.html'&gt;Ir&lt;/a&gt;</code>", correct: true, feedback: "¡Exacto! Usamos la etiqueta 'anchor' &lt;a&gt; y el atributo 'href' (Hypertext Reference) para indicar la dirección destino." },
+                    { text: "<code>&lt;a src='pagina.html'&gt;Ir&lt;/a&gt;</code>", correct: false, feedback: "Incorrecto. El atributo 'src' (source) se usa en imágenes (&lt;img&gt;) o scripts, pero los enlaces &lt;a&gt; usan 'href'." },
+                    { text: "<code>&lt;href link='pagina.html'&gt;Ir&lt;/href&gt;</code>", correct: false, feedback: "Incorrecto. No existe la etiqueta &lt;href&gt;. Href es un atributo de la etiqueta &lt;a&gt;." }
+                ]
+            },
+            {
+                question: "¿Para qué sirve el atributo <code>alt</code> en la etiqueta de imagen <code>&lt;img&gt;</code>?",
+                category: "Comprensión",
+                options: [
+                    { text: "Define el tamaño alternativo si la pantalla es pequeña.", correct: false, feedback: "Incorrecto. El tamaño responsivo se maneja con CSS o atributos como width y height, no con 'alt'." },
+                    { text: "Aplica un texto alternativo si la imagen no carga y ayuda a personas con discapacidad visual.", correct: true, feedback: "¡Perfecto! El 'alt' (alternative text) es crucial para la accesibilidad web y para cuando hay errores de conexión." },
+                    { text: "Agrega un borde de color a la imagen.", correct: false, feedback: "Incorrecto. Los estilos visuales, como los bordes, se aplican mediante CSS." },
+                    { text: "Convierte la imagen en un enlace alternativo.", correct: false, feedback: "Incorrecto. Para hacer una imagen clickeable, debes envolver la etiqueta &lt;img&gt; dentro de una etiqueta de enlace &lt;a&gt;." }
+                ]
+            },
+            {
+                question: "¿Cuál es la diferencia principal entre el propósito de HTML y el de CSS?",
+                category: "Comprensión",
+                options: [
+                    { text: "HTML es para programar lógica y CSS para estructurar datos.", correct: false, feedback: "Incorrecto. Ni HTML ni CSS son lenguajes de programación lógica (eso es JavaScript). HTML estructura." },
+                    { text: "HTML define la estructura y el contenido, mientras que CSS define el diseño y la apariencia visual.", correct: true, feedback: "¡Muy bien! HTML es como los cimientos y ladrillos de una casa, CSS es la pintura y decoración." },
+                    { text: "Son exactamente lo mismo pero en diferentes versiones.", correct: false, feedback: "Incorrecto. Son lenguajes completamente distintos con propósitos complementarios." },
+                    { text: "CSS funciona solo en computadoras y HTML en celulares.", correct: false, feedback: "Incorrecto. Ambos lenguajes son procesados por navegadores web en cualquier tipo de dispositivo (computadoras, tablets, celulares)." }
+                ]
+            },
+
+            // DIFICULTAD: APLICACIÓN (3 preguntas)
+            {
+                question: "Tienes que hacer una lista de ingredientes sin importar el orden (con viñetas o puntos). ¿Qué estructura de código es la correcta?",
+                category: "Aplicación",
+                options: [
+                    { text: "<code>&lt;ul&gt; &lt;li&gt;Harina&lt;/li&gt; &lt;li&gt;Agua&lt;/li&gt; &lt;/ul&gt;</code>", correct: true, feedback: "¡Excelente aplicación! &lt;ul&gt; (Unordered List) crea la lista con viñetas, y cada &lt;li&gt; (List Item) es un elemento." },
+                    { text: "<code>&lt;ol&gt; &lt;li&gt;Harina&lt;/li&gt; &lt;li&gt;Agua&lt;/li&gt; &lt;/ol&gt;</code>", correct: false, feedback: "Incorrecto. &lt;ol&gt; (Ordered List) crearía una lista numerada (1, 2, 3...), pero el requerimiento pide que no importe el orden." },
+                    { text: "<code>&lt;list&gt; &lt;item&gt;Harina&lt;/item&gt; &lt;/list&gt;</code>", correct: false, feedback: "Incorrecto. Aunque parece lógico, &lt;list&gt; y &lt;item&gt; no son etiquetas válidas en el estándar HTML." },
+                    { text: "<code>&lt;ul&gt; &lt;p&gt;Harina&lt;/p&gt; &lt;p&gt;Agua&lt;/p&gt; &lt;/ul&gt;</code>", correct: false, feedback: "Incorrecto. Los elementos hijos directos de un &lt;ul&gt; DEBEN ser obligatoriamente &lt;li&gt;, no &lt;p&gt;." }
+                ]
+            },
+            {
+                question: "Estás maquetando un artículo para un blog escolar. ¿Cuál de estas estructuras muestra el mejor uso de etiquetas SEMÁNTICAS de HTML5?",
+                category: "Aplicación",
+                options: [
+                    { text: "<code>&lt;div&gt; &lt;span&gt;Título&lt;/span&gt; &lt;div&gt;Texto&lt;/div&gt; &lt;/div&gt;</code>", correct: false, feedback: "Incorrecto. Aunque visualmente se podría estilizar, &lt;div&gt; y &lt;span&gt; no aportan significado semántico al navegador ni a los buscadores." },
+                    { text: "<code>&lt;body&gt; &lt;title&gt;Título&lt;/title&gt; &lt;p&gt;Texto&lt;/p&gt; &lt;/body&gt;</code>", correct: false, feedback: "Incorrecto. La etiqueta &lt;title&gt; pertenece exclusivamente al &lt;head&gt;, no debe ir dentro del &lt;body&gt;." },
+                    { text: "<code>&lt;article&gt; &lt;h2&gt;Título&lt;/h2&gt; &lt;p&gt;Texto&lt;/p&gt; &lt;/article&gt;</code>", correct: true, feedback: "¡Perfecto! Usar &lt;article&gt; para el contenedor, &lt;h2&gt; para el título y &lt;p&gt; para el texto es la forma semántica y profesional de hacerlo." },
+                    { text: "<code>&lt;header&gt; &lt;h1&gt;Título&lt;/h1&gt; &lt;footer&gt;Texto&lt;/footer&gt; &lt;/header&gt;</code>", correct: false, feedback: "Incorrecto. Usar &lt;footer&gt; dentro de un &lt;header&gt; para poner texto normal es semánticamente incorrecto. El footer va al final." }
+                ]
+            },
+            {
+                question: "El profesor te pasa este código: <code>&lt;img src='logo.png' alt='Logotipo'&gt;</code>. Pero la imagen no carga porque el archivo 'logo.png' está guardado dentro de una carpeta llamada 'assets'. ¿Cómo corriges la ruta?",
+                category: "Aplicación",
+                options: [
+                    { text: "<code>src='logo.png/assets'</code>", correct: false, feedback: "Incorrecto. Primero se escribe el nombre de la carpeta, luego la barra y por último el nombre del archivo." },
+                    { text: "<code>src='assets.logo.png'</code>", correct: false, feedback: "Incorrecto. El punto no se usa para separar carpetas de archivos, se usa para la extensión del archivo." },
+                    { text: "<code>src='/logo.png'</code>", correct: false, feedback: "Incorrecto. Esta ruta busca el archivo en la raíz principal del disco o servidor, ignorando por completo la carpeta 'assets'." },
+                    { text: "<code>src='assets/logo.png'</code>", correct: true, feedback: "¡Resolución excelente! Al usar 'assets/logo.png' le dices al navegador: entra a la carpeta assets y ahí encontrarás el logo." }
+                ]
+            }
+        ];
+
+        // Variables de estado
+        let currentQuestion = 0;
+        let score = 0;
+        let answered = false;
+        let studentNameStr = "";
+
+        // Elementos del DOM
+        const startScreenEl = document.getElementById('start-screen');
+        const studentNameInput = document.getElementById('student-name');
+        const nameErrorEl = document.getElementById('name-error');
+        const classroomDataEl = document.getElementById('classroom-data');
+        
+        const questionCounterEl = document.getElementById('question-counter');
+        const progressBarEl = document.getElementById('progress-bar');
+        const difficultyBadgeEl = document.getElementById('difficulty-badge');
+        const questionTextEl = document.getElementById('question-text');
+        const optionsContainerEl = document.getElementById('options-container');
+        const feedbackBoxEl = document.getElementById('feedback-box');
+        const feedbackTitleEl = document.getElementById('feedback-title');
+        const feedbackTextEl = document.getElementById('feedback-text');
+        const nextBtnEl = document.getElementById('next-btn');
+        
+        const quizScreenEl = document.getElementById('quiz-screen');
+        const resultsScreenEl = document.getElementById('results-screen');
+        const finalScoreEl = document.getElementById('final-score');
+        const resultLevelEl = document.getElementById('result-level');
+        const resultMessageEl = document.getElementById('result-message');
+
+        // Iniciar Quiz desde Pantalla de Inicio
+        function startQuiz() {
+            const nameValue = studentNameInput.value.trim();
+            if(nameValue === "") {
+                nameErrorEl.style.display = "block";
+                return;
+            }
+            nameErrorEl.style.display = "none";
+            studentNameStr = nameValue;
+            
+            startScreenEl.classList.add('hidden');
+            quizScreenEl.classList.remove('hidden');
+            loadQuestion();
+        }
+
+        // Iniciar el Quiz
+        function loadQuestion() {
+            const currentQuizData = quizData[currentQuestion];
+            answered = false;
+            
+            // Actualizar interfaz superior
+            questionCounterEl.innerText = `Pregunta ${currentQuestion + 1} de ${quizData.length}`;
+            progressBarEl.style.width = `${((currentQuestion) / quizData.length) * 100}%`;
+            
+            difficultyBadgeEl.innerText = currentQuizData.category;
+            // Cambiar color del badge según dificultad
+            if(currentQuizData.category === "Básica") difficultyBadgeEl.style.backgroundColor = "#DBEAFE", difficultyBadgeEl.style.color = "#1E40AF";
+            if(currentQuizData.category === "Comprensión") difficultyBadgeEl.style.backgroundColor = "#FEF3C7", difficultyBadgeEl.style.color = "#92400E";
+            if(currentQuizData.category === "Aplicación") difficultyBadgeEl.style.backgroundColor = "#FCE7F3", difficultyBadgeEl.style.color = "#9D174D";
+
+            // Cargar texto de pregunta
+            questionTextEl.innerHTML = currentQuizData.question;
+            
+            // Limpiar área de opciones y feedback
+            optionsContainerEl.innerHTML = '';
+            feedbackBoxEl.className = 'feedback-box';
+            nextBtnEl.classList.remove('show');
+            
+            // Cargar opciones aleatoriamente (opcional, aquí las mantenemos fijas por simplicidad, o las barajamos)
+            // Barajar opciones para evitar memorización de posición
+            let shuffledOptions = [...currentQuizData.options].sort(() => Math.random() - 0.5);
+
+            shuffledOptions.forEach((option) => {
+                const button = document.createElement('button');
+                button.innerHTML = option.text;
+                button.classList.add('option-btn');
+                button.onclick = () => selectOption(button, option);
+                optionsContainerEl.appendChild(button);
+            });
+        }
+
+        // Manejar selección
+        function selectOption(selectedButton, optionData) {
+            if (answered) return; // Evitar multiples clicks
+            answered = true;
+
+            const allButtons = optionsContainerEl.querySelectorAll('.option-btn');
+            
+            // Deshabilitar todos los botones
+            allButtons.forEach(btn => {
+                btn.disabled = true;
+                // Si este botón era la respuesta correcta y el usuario no la eligió, se la mostramos
+                const btnOptionText = btn.innerHTML;
+                const correctOption = quizData[currentQuestion].options.find(o => o.text === btnOptionText);
+                if(correctOption && correctOption.correct) {
+                    btn.classList.add('correct');
+                }
+            });
+
+            // Mostrar estado en el botón clickeado
+            if (optionData.correct) {
+                selectedButton.classList.add('correct');
+                score++;
+                showFeedback(true, optionData.feedback);
+            } else {
+                selectedButton.classList.add('incorrect');
+                showFeedback(false, optionData.feedback);
+            }
+
+            // Mostrar botón siguiente
+            nextBtnEl.classList.add('show');
+            
+            // Si es la última pregunta, cambiar texto del botón
+            if(currentQuestion === quizData.length - 1) {
+                nextBtnEl.innerText = "Ver Resultados";
+            } else {
+                nextBtnEl.innerText = "Siguiente Pregunta";
+            }
+        }
+
+        // Mostrar caja de retroalimentación
+        function showFeedback(isCorrect, text) {
+            feedbackBoxEl.className = `feedback-box show ${isCorrect ? 'feedback-correct' : 'feedback-incorrect'}`;
+            
+            // Icono SVG básico
+            const icon = isCorrect 
+                ? `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>` 
+                : `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>`;
+            
+            feedbackTitleEl.innerHTML = `${icon} ${isCorrect ? '¡Respuesta Correcta!' : 'Respuesta Incorrecta'}`;
+            feedbackTextEl.innerHTML = text;
+        }
+
+        // Avanzar a siguiente o resultados
+        function nextQuestion() {
+            currentQuestion++;
+            if (currentQuestion < quizData.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        // Mostrar pantalla final
+        function showResults() {
+            quizScreenEl.classList.add('hidden');
+            resultsScreenEl.classList.add('show');
+            progressBarEl.style.width = '100%';
+
+            finalScoreEl.innerText = `${score}/10`;
+
+            let level = "";
+            let message = "";
+            let color = "";
+
+            if (score <= 3) {
+                level = "Nivel: Inicial 🌱";
+                message = "¡No te desanimes! Estás en la etapa de descubrimiento. Es el momento perfecto para repasar la función del &lt;head&gt;, &lt;body&gt; y las etiquetas básicas de HTML. La práctica hace al maestro.";
+                color = "#6B7280"; // Gris
+            } else if (score <= 6) {
+                level = "Nivel: En Desarrollo 🚀";
+                message = "¡Vas por buen camino! Reconoces varios conceptos, pero aún hay detalles de la estructura y atributos semánticos que debes reforzar. Te recomiendo repasar las etiquetas de enlaces e imágenes.";
+                color = "#F59E0B"; // Ambar
+            } else if (score <= 8) {
+                level = "Nivel: Competente 🎓";
+                message = "¡Buen trabajo! Comprendes muy bien cómo se estructura una página web y la diferencia entre HTML y CSS. Tienes bases sólidas para empezar a maquetar tus propios proyectos.";
+                color = "#10B981"; // Verde
+            } else {
+                level = "Nivel: Destacado 🌟";
+                message = "¡Excelente! Tienes un dominio claro de la estructura de HTML, las etiquetas semánticas y la resolución de problemas como las rutas de archivos. Estás listo para desafíos mayores de desarrollo web.";
+                color = "#4F46E5"; // Indigo
+            }
+
+            resultLevelEl.innerText = level;
+            resultLevelEl.style.color = color;
+            finalScoreEl.style.borderColor = color;
+            finalScoreEl.style.color = color;
+            finalScoreEl.style.backgroundColor = color + "1A"; // 10% opacidad
+            resultMessageEl.innerHTML = `${studentNameStr}, ${message}`; // Personalizamos el mensaje
+
+            // Generar datos para Classroom
+            classroomDataEl.value = `Estudiante: ${studentNameStr} | Calificación: ${score}/10 | Nivel: ${level.replace('Nivel: ', '')}`;
+        }
+
+        // Copiar al portapapeles (compatible con iOS/Android)
+        function copyForClassroom() {
+            classroomDataEl.select();
+            classroomDataEl.setSelectionRange(0, 99999); // Ajuste requerido para navegadores móviles
+            
+            try {
+                document.execCommand('copy');
+                const btn = document.getElementById('copy-btn-el');
+                btn.innerHTML = "¡Copiado! Ve a Classroom y pégalo ✅";
+                setTimeout(() => {
+                    btn.innerHTML = "Copiar resultados para Classroom 📋";
+                }, 3000);
+            } catch (err) {
+                const btn = document.getElementById('copy-btn-el');
+                btn.innerHTML = "Error. Mantén presionado el texto arriba para copiar.";
+            }
+            
+            // Quitar foco para evitar que se abra el teclado en móviles
+            classroomDataEl.blur(); 
+        }
+
+        // Reiniciar quiz
+        function restartQuiz() {
+            currentQuestion = 0;
+            score = 0;
+            resultsScreenEl.classList.remove('show');
+            quizScreenEl.classList.add('hidden'); // Asegurarse de ocultar el quiz
+            startScreenEl.classList.remove('hidden'); // Volver a la pantalla principal
+            studentNameInput.value = "";
+        }
+
+        // Eliminamos window.onload = loadQuestion; para que no inicie el quiz de fondo
+    </script>
+</body>
+</html>
